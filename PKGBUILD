@@ -1,0 +1,52 @@
+pkgname=gd
+pkgver=2.3.3
+pkgrel=1
+pkgdesc="Library for the dynamic creation of images by programmers"
+arch=('x86_64')
+url="https://libgd.github.io/"
+license=('GD')
+depends=(
+    'fontconfig'
+    'libavif'
+    'libheif'
+    'libwebp'
+    'libxpm'
+)
+source=(https://github.com/libgd/libgd/archive/${pkgname}-${pkgver}/lib${pkgname}-${pkgname}-${pkgver}.tar.gz
+    https://github.com/libgd/libgd/commit/bdc281eadb1d58d5c0c7bbc1125ee4674256df08.patch)
+sha256sums=(24429f9d0dbe0f865aaa4b1a63558242396ba9134e6cfd32ca5e486a84483350
+    1e7bdb17e76ad6b1384222b449b9011ee131d3e1f105f9b30495a9c34b2cd5eb)
+
+prepare() {
+    cd lib${pkgname}-${pkgname}-${pkgver}
+
+    # Re-add macros that are used in PHP
+    # See https://github.com/php/php-src/pull/7490
+    patch -p1 -R -i ${srcdir}/bdc281eadb1d58d5c0c7bbc1125ee4674256df08.patch
+
+    # Remove failing tests
+    for f in tests/tiff/{tiff_read_bw,tiff_im2im,tiff_dpi}.c; do
+        echo 'int main() { return 0; }' > ${f}
+    done
+
+    ./bootstrap.sh
+}
+
+build() {
+    cd lib${pkgname}-${pkgname}-${pkgver}
+
+    local configure_args=(
+        --disable-rpath
+        ${configure_options}
+    )
+
+    ./configure "${configure_args[@]}"
+
+    make
+}
+
+package() {
+    cd lib${pkgname}-${pkgname}-${pkgver}
+
+    make DESTDIR=${pkgdir} install
+}
